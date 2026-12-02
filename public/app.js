@@ -110,7 +110,37 @@
       renderAccounts(accounts);
       $('lastUpdated').textContent = new Date().toLocaleTimeString('en-IN');
       fillAccountSelects(accounts);
+      loadCards(silent);
     } catch (_) { /* handled by api() */ }
+  }
+
+  // ----- Cards & expiry warning -----
+  async function loadCards(silent) {
+    try {
+      const { cards } = await api('/api/cards', { headers: silent ? { 'X-Background': '1' } : {} });
+      renderCards(cards);
+    } catch (_) { /* handled by api() */ }
+  }
+
+  function renderCards(cards) {
+    $('cardsSection').hidden = cards.length === 0;
+
+    const warnings = cards.filter((c) => c.warning).map((c) => c.warning);
+    $('cardWarning').textContent = warnings.join(' ');
+    $('cardWarning').hidden = warnings.length === 0;
+
+    const wrap = $('cards');
+    wrap.innerHTML = '';
+    cards.forEach((c) => {
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.dataset.testid = 'card-item';
+      card.innerHTML = `
+        <div class="card-type">${c.type} card</div>
+        <div class="card-number" data-testid="card-number">${c.maskedNumber}</div>
+        <div class="muted" data-testid="card-expiry">Expires ${c.expiry}</div>`;
+      wrap.appendChild(card);
+    });
   }
 
   function renderAccounts(accounts) {
