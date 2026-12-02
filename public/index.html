@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SampleBank Internet Banking</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">SampleBank</span>
+    <nav id="nav" hidden>
+      <button type="button" data-view="summary" data-testid="nav-summary">Account Summary</button>
+      <button type="button" data-view="transfer" data-testid="nav-transfer">Fund Transfer</button>
+      <button type="button" data-view="history" data-testid="nav-history">History</button>
+      <button type="button" id="logoutBtn" data-testid="logout-button">Logout</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Login -->
+    <section id="view-login" class="view" hidden>
+      <h2>Log in</h2>
+      <form id="loginForm" data-testid="login-form" class="panel">
+        <label for="username">Username</label>
+        <input id="username" data-testid="username" autocomplete="username" required>
+
+        <label for="password">Password</label>
+        <input id="password" type="password" data-testid="password" autocomplete="current-password" required>
+
+        <button type="submit" id="loginBtn" data-testid="login-button">Login</button>
+        <p id="loginError" data-testid="login-error" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- OTP -->
+    <section id="view-otp" class="view" hidden>
+      <h2>Enter OTP</h2>
+      <form id="otpForm" data-testid="otp-form" class="panel">
+        <p>A one-time code has been sent to your registered mobile number.</p>
+        <label for="otp">OTP</label>
+        <input id="otp" data-testid="otp-input" inputmode="numeric" maxlength="6" required>
+
+        <div class="row">
+          <button type="submit" id="verifyBtn" data-testid="verify-otp-button">Verify</button>
+          <button type="button" id="resendBtn" data-testid="resend-otp-button" class="secondary">Resend OTP</button>
+        </div>
+        <p id="otpError" data-testid="otp-message" role="status"></p>
+      </form>
+    </section>
+
+    <!-- Account summary -->
+    <section id="view-summary" class="view" hidden>
+      <h2 data-testid="welcome" id="welcome"></h2>
+      <p class="muted">Balances refresh automatically. Last updated: <span id="lastUpdated" data-testid="last-updated">-</span></p>
+      <div id="accounts" class="grid" data-testid="account-list"></div>
+    </section>
+
+    <!-- Fund transfer -->
+    <section id="view-transfer" class="view" hidden>
+      <h2>Fund Transfer</h2>
+      <form id="transferForm" data-testid="transfer-form" class="panel">
+        <label for="fromAccount">From</label>
+        <select id="fromAccount" data-testid="from-account"></select>
+
+        <label for="toAccount">To</label>
+        <select id="toAccount" data-testid="to-account"></select>
+
+        <label for="amount">Amount (₹)</label>
+        <input id="amount" data-testid="amount" type="number" min="1" step="1">
+
+        <button type="submit" id="continueBtn" data-testid="continue-button">Continue</button>
+      </form>
+
+      <div id="review" data-testid="review" class="panel" hidden>
+        <h3>Review transfer</h3>
+        <p id="reviewText" data-testid="review-text"></p>
+        <div class="row">
+          <button type="button" id="confirmBtn" data-testid="confirm-button">Confirm</button>
+          <button type="button" id="cancelBtn" data-testid="cancel-button" class="secondary">Cancel</button>
+        </div>
+
+        <div id="otpStep" data-testid="transfer-otp-step" hidden>
+          <label for="transferOtp">Enter OTP</label>
+          <input id="transferOtp" data-testid="transfer-otp" inputmode="numeric" maxlength="6">
+          <button type="button" id="transferSubmitBtn" data-testid="transfer-submit-button">Verify &amp; Transfer</button>
+        </div>
+      </div>
+
+      <p id="transferResult" data-testid="transfer-result" role="status"></p>
+    </section>
+
+    <!-- History -->
+    <section id="view-history" class="view" hidden>
+      <h2>Transaction History</h2>
+      <table data-testid="history-table" class="table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Reference</th>
+            <th>From → To</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
