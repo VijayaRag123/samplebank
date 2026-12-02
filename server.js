@@ -9,6 +9,8 @@ const SESSION_IDLE_MS = Number(process.env.SESSION_IDLE_MS) || 300000; // 5 minu
 const MAX_FAILED_ATTEMPTS = 3;
 const DAILY_TRANSFER_LIMIT = 200000;
 const TEST_PASSWORD = 'Valid@2026';
+const DAY_MS = 24 * 60 * 60 * 1000;
+const CARD_WARNING_DAYS = 30; // show a renewal warning when a card expires within this many days
 
 const app = express();
 app.use(express.json());
@@ -18,6 +20,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 let state;
 
 function seedUsers() {
+  // Test card for TU_RETAIL_01 expires 30 days after the seed/reset time, so the expiry warning shows
+  const cardExpiresAt = Date.now() + CARD_WARNING_DAYS * DAY_MS;
   return {
     TU_RETAIL_01: {
       password: TEST_PASSWORD,
@@ -26,6 +30,9 @@ function seedUsers() {
       accounts: [
         { id: 'acc_1', type: 'Savings', number: '1234567890', balance: 150000 },
         { id: 'acc_2', type: 'Current', number: '1000005678', balance: 0 },
+      ],
+      cards: [
+        { id: 'card_1', type: 'Debit', last4: '4242', expiresAt: cardExpiresAt },
       ],
     },
     TU_RETAIL_02: {
@@ -162,6 +169,35 @@ app.post('/api/logout', requireSession, (req, res) => {
 // ---------- Accounts & history ----------
 app.get('/api/accounts', requireSession, (req, res) => {
   res.json({ accounts: publicAccounts(state.users[req.username]) });
+});
+
+// ---------- Cards ----------
+app.get('/api/cards', requireSession, (req, res) => {
+  const now = Date.now();
+  const cards = (state.users[req.username].cards || []).map((c) => {
+    const d = new Date(c.expiresAt);
+    const expiry = String(d.getUTCMonth() + 1).padStart(2, '0') + '/' + String(d.getUTCFullYear()).slice(-2);
+    const daysLeft = Math.ceil((c.expiresAt - now) / DAY_MS);
+    const expired = daysLeft <= 0;
+    const expiringSoon = !expired && daysLeft <= CARD_WARNING_DAYS;
+    let warning = null;
+    if (expired) {
+      warning = `Your ${c.type} card ending ${c.last4} has expired. Please contact the bank to get a new card.`;
+    } else if (expiringSoon) {
+      warning = `Your ${c.type} card ending ${c.last4} expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${expiry}). Please renew it soon.`;
+    }
+    return {
+      id: c.id,
+      type: c.type,
+      maskedNumber: 'XXXX XXXX XXXX ' + c.last4, // full card number is never sent to the browser
+      expiry,
+      daysLeft,
+      expired,
+      expiringSoon,
+      warning,
+    };
+  });
+  res.json({ cards });
 });
 
 app.get('/api/transactions', requireSession, (req, res) => {

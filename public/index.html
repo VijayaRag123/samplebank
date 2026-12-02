@@ -54,6 +54,12 @@
       <h2 data-testid="welcome" id="welcome"></h2>
       <p class="muted">Balances refresh automatically. Last updated: <span id="lastUpdated" data-testid="last-updated">-</span></p>
       <div id="accounts" class="grid" data-testid="account-list"></div>
+
+      <div id="cardsSection" hidden>
+        <h3>Cards</h3>
+        <div id="cardWarning" class="warning" data-testid="card-expiry-warning" role="alert" hidden></div>
+        <div id="cards" class="grid" data-testid="card-list"></div>
+      </div>
     </section>
 
     <!-- Fund transfer -->
