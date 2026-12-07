@@ -98,6 +98,26 @@ nav button.active { background: #fff; color: #0b3d6e; }
 
 .warning[hidden] { display: none; }
 
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.section-head h3 { margin: 0; }
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notice { color: #1b7a3d; font-size: 0.92rem; margin: 0 0 12px; }
+.notice[hidden] { display: none; }
+
+#addCardForm { margin-top: 16px; }
+#addCardForm[hidden] { display: none; }
+
 [role="alert"], [role="status"] { color: #b3261e; font-size: 0.9rem; min-height: 1em; }
 
 #transferResult[data-testid="transfer-success"] { color: #1b7a3d; }
