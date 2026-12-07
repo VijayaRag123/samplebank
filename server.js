@@ -200,6 +200,42 @@ app.get('/api/cards', requireSession, (req, res) => {
   res.json({ cards });
 });
 
+// Add a debit or credit card. Only the last 4 digits and expiry are kept; the full number is discarded.
+app.post('/api/cards', requireSession, (req, res) => {
+  const { type, cardNumber, expiry, otp } = req.body || {};
+
+  if (otp !== OTP_CODE) {
+    return res.status(401).json({ error: 'Invalid OTP' });
+  }
+  if (!['Debit', 'Credit'].includes(type)) {
+    return res.status(400).json({ error: 'Select a card type (Debit or Credit)' });
+  }
+  const digits = typeof cardNumber === 'string' ? cardNumber.replace(/\s+/g, '') : '';
+  if (!/^\d{16}$/.test(digits)) {
+    return res.status(400).json({ error: 'Card number must be 16 digits' });
+  }
+  const m = /^(\d{2})\/(\d{2})$/.exec(typeof expiry === 'string' ? expiry.trim() : '');
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) {
+    return res.status(400).json({ error: 'Expiry must be a valid month in MM/YY format' });
+  }
+  // A card is valid through the last moment of its expiry month
+  const expiresAt = Date.UTC(2000 + Number(m[2]), Number(m[1]), 1) - 1;
+  if (expiresAt <= Date.now()) {
+    return res.status(400).json({ error: 'This card has already expired' });
+  }
+
+  const user = state.users[req.username];
+  user.cards = user.cards || [];
+  const card = {
+    id: 'card_' + crypto.randomBytes(4).toString('hex'),
+    type,
+    last4: digits.slice(-4),
+    expiresAt,
+  };
+  user.cards.push(card);
+  res.status(201).json({ message: `${type} card ending ${card.last4} added.`, card: { id: card.id } });
+});
+
 app.get('/api/transactions', requireSession, (req, res) => {
   const list = state.transactions
     .filter((t) => t.username === req.username)

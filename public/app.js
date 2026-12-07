@@ -114,6 +114,44 @@
     } catch (_) { /* handled by api() */ }
   }
 
+  // ----- Add card -----
+  $('addCardIcon').addEventListener('click', () => {
+    const form = $('addCardForm');
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+      form.reset();
+      $('addCardResult').textContent = '';
+      $('cardNumber').focus();
+    }
+  });
+
+  $('addCardCancel').addEventListener('click', () => {
+    $('addCardForm').hidden = true;
+  });
+
+  $('addCardForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('addCardResult').textContent = '';
+    try {
+      const data = await api('/api/cards', {
+        method: 'POST',
+        body: {
+          type: $('cardType').value,
+          cardNumber: $('cardNumber').value,
+          expiry: $('cardExpiry').value,
+          otp: $('cardOtp').value.trim(),
+        },
+      });
+      $('addCardForm').hidden = true;
+      $('cardNotice').textContent = data.message;
+      $('cardNotice').hidden = false;
+      loadCards();
+    } catch (err) {
+      if (err.handled) return;
+      $('addCardResult').textContent = err.message;
+    }
+  });
+
   // ----- Cards & expiry warning -----
   async function loadCards(silent) {
     try {
@@ -123,14 +161,16 @@
   }
 
   function renderCards(cards) {
-    $('cardsSection').hidden = cards.length === 0;
-
     const warnings = cards.filter((c) => c.warning).map((c) => c.warning);
     $('cardWarning').textContent = warnings.join(' ');
     $('cardWarning').hidden = warnings.length === 0;
 
     const wrap = $('cards');
     wrap.innerHTML = '';
+    if (!cards.length) {
+      wrap.innerHTML = '<p class="muted" data-testid="no-cards">No cards added yet.</p>';
+      return;
+    }
     cards.forEach((c) => {
       const card = document.createElement('div');
       card.className = 'card';

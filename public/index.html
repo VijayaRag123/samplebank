@@ -55,10 +55,45 @@
       <p class="muted">Balances refresh automatically. Last updated: <span id="lastUpdated" data-testid="last-updated">-</span></p>
       <div id="accounts" class="grid" data-testid="account-list"></div>
 
-      <div id="cardsSection" hidden>
-        <h3>Cards</h3>
+      <div id="cardsSection">
+        <div class="section-head">
+          <h3>Cards</h3>
+          <button type="button" id="addCardIcon" class="icon-btn" data-testid="add-card-button"
+                  title="Add new card" aria-label="Add new card">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+            </svg>
+          </button>
+        </div>
         <div id="cardWarning" class="warning" data-testid="card-expiry-warning" role="alert" hidden></div>
+        <p id="cardNotice" class="notice" data-testid="card-added" role="status" hidden></p>
         <div id="cards" class="grid" data-testid="card-list"></div>
+
+        <form id="addCardForm" class="panel" data-testid="add-card-form" hidden>
+          <h3>Add new card</h3>
+          <label for="cardType">Card type</label>
+          <select id="cardType" data-testid="card-type">
+            <option value="Debit">Debit</option>
+            <option value="Credit">Credit</option>
+          </select>
+
+          <label for="cardNumber">Card number</label>
+          <input id="cardNumber" data-testid="card-number-input" inputmode="numeric" autocomplete="cc-number"
+                 placeholder="16 digits" maxlength="19">
+
+          <label for="cardExpiry">Expiry (MM/YY)</label>
+          <input id="cardExpiry" data-testid="card-expiry-input" placeholder="MM/YY" maxlength="5">
+
+          <label for="cardOtp">OTP</label>
+          <input id="cardOtp" data-testid="card-otp-input" inputmode="numeric" maxlength="6">
+          <p class="muted">Enter the OTP sent to your registered mobile number to confirm.</p>
+
+          <div class="row">
+            <button type="submit" id="addCardSubmit" data-testid="add-card-submit">Add card</button>
+            <button type="button" id="addCardCancel" class="secondary" data-testid="add-card-cancel">Cancel</button>
+          </div>
+          <p id="addCardResult" data-testid="add-card-result" role="status"></p>
+        </form>
       </div>
     </section>
 
