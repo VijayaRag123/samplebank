@@ -69,6 +69,21 @@ resetState();
 // ---------- Helpers ----------
 const newToken = () => crypto.randomBytes(24).toString('hex');
 const maskNumber = (n) => 'XXXXXX' + n.slice(-4);
+// Luhn checksum: catches most mistyped card numbers
+const isValidLuhn = (digits) => {
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = Number(digits[i]);
+    if (double) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    double = !double;
+  }
+  return sum % 10 === 0;
+};
 const inr = (n) => '₹' + Number(n).toLocaleString('en-IN');
 // Daily limit resets at midnight IST
 const istDay = (d = new Date()) =>
@@ -202,17 +217,17 @@ app.get('/api/cards', requireSession, (req, res) => {
 
 // Add a debit or credit card. Only the last 4 digits and expiry are kept; the full number is discarded.
 app.post('/api/cards', requireSession, (req, res) => {
-  const { type, cardNumber, expiry, otp } = req.body || {};
+  const { type, cardNumber, expiry, cvv, otp } = req.body || {};
 
-  if (otp !== OTP_CODE) {
-    return res.status(401).json({ error: 'Invalid OTP' });
-  }
   if (!['Debit', 'Credit'].includes(type)) {
     return res.status(400).json({ error: 'Select a card type (Debit or Credit)' });
   }
   const digits = typeof cardNumber === 'string' ? cardNumber.replace(/\s+/g, '') : '';
   if (!/^\d{16}$/.test(digits)) {
     return res.status(400).json({ error: 'Card number must be 16 digits' });
+  }
+  if (!isValidLuhn(digits)) {
+    return res.status(400).json({ error: 'Card number is invalid. Please check and try again.' });
   }
   const m = /^(\d{2})\/(\d{2})$/.exec(typeof expiry === 'string' ? expiry.trim() : '');
   if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) {
@@ -222,6 +237,12 @@ app.post('/api/cards', requireSession, (req, res) => {
   const expiresAt = Date.UTC(2000 + Number(m[2]), Number(m[1]), 1) - 1;
   if (expiresAt <= Date.now()) {
     return res.status(400).json({ error: 'This card has already expired' });
+  }
+  if (!/^\d{3,4}$/.test(typeof cvv === 'string' ? cvv.trim() : '')) {
+    return res.status(400).json({ error: 'CVV must be 3 digits (4 for Amex)' });
+  }
+  if (otp !== OTP_CODE) {
+    return res.status(401).json({ error: 'Invalid OTP' });
   }
 
   const user = state.users[req.username];

@@ -115,6 +115,36 @@
   }
 
   // ----- Add card -----
+  // Same rules as the server; the server re-checks everything.
+  function luhnOk(digits) {
+    let sum = 0;
+    let double = false;
+    for (let i = digits.length - 1; i >= 0; i--) {
+      let d = Number(digits[i]);
+      if (double) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+      double = !double;
+    }
+    return sum % 10 === 0;
+  }
+
+  // Returns an error message for the first invalid field, or null if all fields are valid
+  function validateCardForm() {
+    const digits = $('cardNumber').value.replace(/\s+/g, '');
+    const expiry = $('cardExpiry').value.trim();
+    const cvv = $('cardCvv').value.trim();
+
+    if (!/^\d{16}$/.test(digits)) return 'Card number must be 16 digits';
+    if (!luhnOk(digits)) return 'Card number is invalid. Please check and try again.';
+
+    const m = /^(\d{2})\/(\d{2})$/.exec(expiry);
+    if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return 'Expiry must be a valid month in MM/YY format';
+    const expiresAt = Date.UTC(2000 + Number(m[2]), Number(m[1]), 1) - 1;
+    if (expiresAt <= Date.now()) return 'This card has already expired';
+
+    if (!/^\d{3,4}$/.test(cvv)) return 'CVV must be 3 digits (4 for Amex)';
+    return null;
+  }
   $('addCardIcon').addEventListener('click', () => {
     const form = $('addCardForm');
     form.hidden = !form.hidden;
@@ -132,6 +162,11 @@
   $('addCardForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('addCardResult').textContent = '';
+    const problem = validateCardForm();
+    if (problem) {
+      $('addCardResult').textContent = problem;
+      return;
+    }
     try {
       const data = await api('/api/cards', {
         method: 'POST',
@@ -139,6 +174,7 @@
           type: $('cardType').value,
           cardNumber: $('cardNumber').value,
           expiry: $('cardExpiry').value,
+          cvv: $('cardCvv').value.trim(),
           otp: $('cardOtp').value.trim(),
         },
       });
